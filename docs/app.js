@@ -236,8 +236,8 @@ sheet.addEventListener('click', e => {
   if (d.c) { p.ci = +d.c; paint(p); $$('[data-c]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); $('#colName').textContent = p.looks[p.ci].name; }
   if (d.s) { p.si = +d.s; $$('[data-s]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); const n = $('#szName'); if (n) n.textContent = p.sizes[p.si]; }
   if (d.q) { state.qty = clamp(state.qty + +d.q, 1, 9); $('#qty').textContent = state.qty; $('#addPrice').textContent = peso(p.price * state.qty); }
-  if ('find' in d) { const h = (told || $('#fh').value !== $('#fh').defaultValue) && height();          // only from details the visitor has given; until then, take them to the finder
-    if (!h) { $('#finder').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); $('#fh').focus({ preventScroll: true }); return toast('Tell us your height here and we will suggest a size.'); }
+  if ('find' in d) { const h = (told || $('#fh').value !== $('#fh').defaultValue) && height();          // only from details the visitor has given or been shown; until then, take them to the finder
+    if (!h) { told = true; $('#finder').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); $('#fh').focus({ preventScroll: true }); return toast('Tell us your height here and we will suggest a size.'); }
     const i = sizeFor(h, +$('#fb').value, +$('#ff').value, p.sizes.length); p.si = i; $$('[data-s]', sheet).forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('#szName').textContent = p.sizes[i]; toast(`From your details below, we suggest ${p.sizes[i]}.`); }
   if ('add' in d) addToBag(p);
 });
@@ -256,7 +256,7 @@ const total = () => state.bag.reduce((s, x) => s + x.price * x.qty, 0), ship = (
 function count() { $('#bagN').textContent = state.bag.reduce((s, x) => s + x.qty, 0); }
 const behind = on => { $$('.top,#line,main,footer').forEach(el => { el.inert = on; }); };          // while the bag is open the page behind it is out of reach
 for (const el of [bag, scrim]) for (const type of ['wheel', 'touchmove']) el.addEventListener(type, e => { const box = e.target.closest('.items,.order'); if (!box || box.scrollHeight <= box.clientHeight) e.preventDefault(); }, { passive: false });
-function openBag() { clearTimeout(closeBag.t); behind(true); state.step = state.order ? 'done' : 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
+function openBag() { clearTimeout(closeBag.t); $('#toast').classList.remove('in'); behind(true); state.step = state.order ? 'done' : 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
 function closeBag() { bag.classList.remove('in'); scrim.hidden = true; behind(false); clearTimeout(closeBag.t); closeBag.t = setTimeout(() => { bag.hidden = true; }, calm ? 0 : 500); $('#bagBtn').focus(); }
 function summary(name, town) {
   return `Phoebe Atelier order ${state.ref}\n${name || town ? 'For ' + [name, town].filter(Boolean).join(', ') + '\n' : ''}\n` + state.bag.map(x => `${x.qty} x ${[x.name, x.colour, x.size].filter(Boolean).join(', ')}: ${peso(x.price * x.qty)}`).join('\n') + `\n\nDelivery: ${ship() ? peso(ship()) : 'free'}\nTotal: ${peso(total() + ship())}`;

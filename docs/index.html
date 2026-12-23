@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phoebe Atelier</title>
+<meta name="claude:search" content="Concept online shop for Phoebe Atelier, a clothing label of linen, cotton and handwoven patadyong from Antique. Clothes hang on a clothesline you drag to browse; they swing as it moves. Choose a piece to see it up close, dye it another colour, pick a size and add it to the bag. Interactive fashion store with a rope of garments on hangers.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top ui">
+  <a class="word logo" href="#line" aria-label="Phoebe Atelier, back to the line"><svg class="mark" viewBox="0 0 48 40" aria-hidden="true"><path d="M24 15v-3.2a4.6 4.6 0 1 0-4.6-4.6" /><path d="M24 15 43 29.2c1.7 1.3.8 3.8-1.3 3.8H6.3c-2.1 0-3-2.5-1.3-3.8Z" /><path d="M19.5 33v4M24 33v5M28.5 33v4" /></svg><span>Phoebe Atelier</span></a>
+  <nav aria-label="Sections"><a href="#line">The line</a><a href="#cloth">The cloth</a><a href="#sizing">Sizing</a><a href="#help">Help</a></nav>
+  <button id="bagBtn" aria-haspopup="dialog">Bag <b id="bagN">0</b></button>
+</header>
+
+<section id="line" aria-label="The line. Drag it to browse and choose a piece to see it up close.">
+  <div class="wall" aria-hidden="true"></div>
+  <h1 class="shout"><span class="ln"><span>Fresh off</span></span><span class="ln"><span>the line</span></span></h1>
+  <canvas id="rope" aria-hidden="true"></canvas>
+  <div id="track"></div>
+  <div id="slot" aria-hidden="true"></div>
+  <div class="hint ui">
+    <p>Linen, cotton and handwoven patadyong, hung out in the Antique sun. <b>Drag the line and choose a piece.</b></p>
+    <div><button id="prev" aria-label="Slide the line back">←</button><button id="next" aria-label="Slide the line along">→</button></div>
+  </div>
+  <aside id="sheet" class="ui" hidden aria-label="About this piece"></aside>
+</section>
+
+<main>
+  <section id="cloth" class="cloth">
+    <div class="cloth-pic"><img src="img/macro.jpg" alt="Patadyong cloth up close: red, blue and gold threads crossing into checks" loading="lazy"></div>
+    <div>
+      <h2 class="rv">The cloth comes first</h2>
+      <p class="big rv">Patadyong is the checked cotton of Panay. In Barangay Bagtason, in the town of Bugasong, Antique, it is still woven by hand on wooden looms.</p>
+      <p class="rv">The same stripes run down the warp and across the weft, so wherever two colours cross they make a third. No two lengths come off the loom exactly alike. We cut ours into scarves and into the band on every tote, and build the rest of the line around it in plain linen and cotton.</p>
+      <ol class="steps">
+        <li><b>Warp</b><span>Threads are measured out and wound onto the loom, stripe by stripe.</span></li>
+        <li><b>Weave</b><span>The weaver throws the shuttle by hand and beats each row tight.</span></li>
+        <li><b>Wash</b><span>Cloth is rinsed and dried on a line, which softens it and sets the colour.</span></li>
+        <li><b>Cut and sew</b><span>Each length is cut around its checks, so the pattern meets at the seams.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="sizing" class="sizing wrap">
+    <div>
+      <h2 class="rv">Find your size</h2>
+      <p class="rv">Our pieces are cut generously. If you are between sizes, take the smaller one. Tell us your height and how you like things to fit, and we will suggest a size.</p>
+      <form id="finder" class="finder rv">
+        <label>Height in centimetres<input type="number" id="fh" min="140" max="205" value="165" inputmode="numeric"></label>
+        <label>Build<select id="fb"><option value="-1">Slight</option><option value="0" selected>Medium</option><option value="1">Broad</option></select></label>
+        <label>How you like it<select id="ff"><option value="0">True to size</option><option value="1">Loose</option></select></label>
+        <p class="result" id="fr" aria-live="polite"></p>
+      </form>
+    </div>
+    <div class="scroll rv"><table>
+      <thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Tee length</th><th>Trouser inseam</th></tr></thead>
+      <tbody id="sizeRows"></tbody>
+    </table><p class="small">Measurements in centimetres, taken flat and doubled.</p></div>
+  </section>
+
+  <section class="care">
+    <div class="wrap">
+      <h2 class="rv">Made to be washed</h2>
+      <ul>
+        <li class="rv"><b>Wash cool</b><span>30 degrees, with like colours, inside out.</span></li>
+        <li class="rv"><b>Dry on a line</b><span>In the shade if you can. The sun fades cloth faster than wear does.</span></li>
+        <li class="rv"><b>Iron damp</b><span>Linen and patadyong press best while still a little wet.</span></li>
+        <li class="rv"><b>Mend it</b><span>Send any piece back and we will repair a seam or a hem.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="help" class="help wrap">
+    <h2 class="rv">Before you order</h2>
+    <div id="faq"></div>
+  </section>
+</main>
+
+<div id="scrim" hidden></div>
+<aside id="bag" class="ui" hidden role="dialog" aria-label="Your bag"></aside>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <div class="foot-logo"><svg class="mark" viewBox="0 0 48 40" aria-hidden="true"><path d="M24 15v-3.2a4.6 4.6 0 1 0-4.6-4.6" /><path d="M24 15 43 29.2c1.7 1.3.8 3.8-1.3 3.8H6.3c-2.1 0-3-2.5-1.3-3.8Z" /><path d="M19.5 33v4M24 33v5M28.5 33v4" /></svg></div>
+  <p class="word">Phoebe Atelier</p>
+  <p>Phoebe Atelier is a concept label, not a real shop. Prices, sizes, delivery and returns are samples, and nothing can be bought here. The clothes are computer renderings made from code. Patadyong weaving in Bagtason, Bugasong is real.</p>
+</footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

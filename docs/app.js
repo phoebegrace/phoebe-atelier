@@ -74,8 +74,13 @@ const PRINTS = {
 async function prepare(p) {
   p.meta = GARMENTS[p.img]; p.ci = 0; p.si = p.sizes.length > 1 ? 2 : 0; p.theta = 0; p.omega = 0;
   p.looks = p.looks.map(([name, print, cols, o, trim]) => ({ name, print, c: cols.map(rgb), o: o || {}, trim: trim || 0 }));
-  const [im, k, uv] = await Promise.all([picture(`img/${p.img}.webp`), picture(`img/${p.img}_k.png`), picture(`img/${p.img}_uv.png`)]);
-  p.canvas.width = im.width; p.canvas.height = im.height; p.base = pixels(im); p.mask = pixels(k).data; p.uv = pixels(uv).data; paint(p);
+  const [im, k, uv] = await Promise.all([picture(`img/${p.img}.webp`), ...['_k', '_uv'].map(x => picture(`img/${p.img}${x}.png`).catch(() => null))]);
+  p.canvas.width = im.width; p.canvas.height = im.height;
+  try { p.base = pixels(im); p.mask = pixels(k).data; p.uv = pixels(uv).data; paint(p); }
+  catch (err) {                      // the cloth cannot be read here (a locked-down frame, or a picture that did not arrive): the piece still hangs on the line in its plain cloth, and offers no looks
+    p.base = null; console.warn('Showing', p.id, 'in plain cloth:', err);
+    try { p.canvas.getContext('2d').drawImage(im, 0, 0); } catch { p.canvas.style.background = `url(img/${p.img}.webp) center/100% 100% no-repeat`; }          // and if the canvas will not even draw, the picture goes behind it
+  }
 }
 function dress(p, li) {            // lay a look over the pale cloth: the print follows the folds, the render supplies light and shadow
   const L = p.looks[li], f = PRINTS[L.print], cols = L.c, o = L.o, trim = cols[L.trim], out = new ImageData(new Uint8ClampedArray(p.base.data), p.base.width, p.base.height), d = out.data, m = p.mask, uv = p.uv;
@@ -94,7 +99,7 @@ function swatch(L) {               // a small flat sample of a look, for its but
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const col = f((i / n - .5) * .2, mid + (.5 - j / n) * .2 * (L.print === 'block' ? 2.2 : 1), L.c, L.o), q = (j * n + i) * 4; im.data[q] = col[0]; im.data[q + 1] = col[1]; im.data[q + 2] = col[2]; im.data[q + 3] = 255; }
   x.putImageData(im, 0, 0); return c.toDataURL('image/png');
 }
-function thumb(p) { const c = document.createElement('canvas'), k = 160 / p.canvas.height; c.width = Math.round(p.canvas.width * k); c.height = 160; c.getContext('2d').drawImage(p.canvas, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }
+function thumb(p) { if (!p.base) return `img/${p.img}.webp`; const c = document.createElement('canvas'), k = 160 / p.canvas.height; c.width = Math.round(p.canvas.width * k); c.height = 160; c.getContext('2d').drawImage(p.canvas, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }
 
 /* ---------- the line ---------- */
 let S = 500, ropeY = 150, trackW = 0, maxPan = 0, pan = 0, panV = 0, lastPan = 0, lastV = 0, vw = 0, vh = 0, dirty = true;
@@ -218,7 +223,7 @@ function fill(p) {
   const one = p.sizes.length === 1, look = p.looks[p.ci];
   sheet.innerHTML = `<div class="sheet-nav"><button data-go="-1">Previous piece</button><button data-go="1">Next piece</button><button class="x" data-close>Close</button></div>
     <p class="kind">${p.kind}</p><h2 tabindex="-1">${p.name}</h2><p class="price">${peso(p.price)}</p><p class="blurb">${p.blurb}</p>
-    <fieldset><legend>Look: <b id="colName">${look.name}</b></legend><div class="sw">${p.looks.map((c, j) => `<button data-c="${j}" style="background-image:url(${c.sw ||= swatch(c)})" aria-label="${c.name}" aria-pressed="${j === p.ci}"></button>`).join('')}</div></fieldset>
+    ${p.base ? `<fieldset><legend>Look: <b id="colName">${look.name}</b></legend><div class="sw">${p.looks.map((c, j) => `<button data-c="${j}" style="background-image:url(${c.sw ||= swatch(c)})" aria-label="${c.name}" aria-pressed="${j === p.ci}"></button>`).join('')}</div></fieldset>` : ''}
     <fieldset><legend>Size${one ? '' : ': <b id="szName">' + p.sizes[p.si] + '</b>'}</legend><div class="sz">${p.sizes.map((s, j) => `<button data-s="${j}" aria-pressed="${j === p.si}">${s}</button>`).join('')}${one ? '' : '<button class="linkbtn" data-find>Find my size</button>'}</div></fieldset>
     <div class="buy"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qty" aria-live="polite">1</span><button data-q="1" aria-label="One more">+</button></div><button class="add" data-add><span>Add to bag</span><span id="addPrice">${peso(p.price)}</span></button></div>
     <details open><summary>Fabric and fit</summary><p>${p.fabric} ${p.fit}</p></details><details><summary>Care</summary><p>${CARE}</p></details><details><summary>Delivery and returns</summary><p>${SHIP}</p></details>`;
@@ -242,10 +247,10 @@ hero.addEventListener('click', e => { if (state.open != null && !e.target.closes
 const bag = $('#bag'), scrim = $('#scrim');
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('in'), 2600); }
 function addToBag(p) {
-  const key = `${p.id}|${p.ci}|${p.si}`, it = state.bag.find(x => x.key === key);
+  const key = `${p.id}|${p.ci}|${p.si}`, it = state.bag.find(x => x.key === key), look = p.base ? p.looks[p.ci].name : '';
   const n = Math.min(state.qty, 9 - (it ? it.qty : 0));          // a bag takes up to nine of one piece, and says so when it cannot take them all
-  if (it) it.qty += n; else state.bag.push({ key, id: p.id, name: p.name, colour: p.looks[p.ci].name, size: p.sizes[p.si], price: p.price, qty: n, thumb: thumb(p) });
-  state.order = null; count(); toast(n < state.qty ? `A bag takes up to 9 of one piece${n ? `, so we added ${n}.` : '. Yours already has 9.'}` : `${p.name}, ${p.looks[p.ci].name}, added to your bag.`);
+  if (it) it.qty += n; else state.bag.push({ key, id: p.id, name: p.name, colour: look, size: p.sizes[p.si], price: p.price, qty: n, thumb: thumb(p) });
+  state.order = null; count(); toast(n < state.qty ? `A bag takes up to 9 of one piece${n ? `, so we added ${n}.` : '. Yours already has 9.'}` : `${[p.name, look].filter(Boolean).join(', ')}, added to your bag.`);
 }
 const total = () => state.bag.reduce((s, x) => s + x.price * x.qty, 0), ship = () => total() >= 5000 || !state.bag.length ? 0 : 180;
 function count() { $('#bagN').textContent = state.bag.reduce((s, x) => s + x.qty, 0); }
@@ -254,7 +259,7 @@ for (const el of [bag, scrim]) for (const type of ['wheel', 'touchmove']) el.add
 function openBag() { clearTimeout(closeBag.t); behind(true); state.step = state.order ? 'done' : 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
 function closeBag() { bag.classList.remove('in'); scrim.hidden = true; behind(false); clearTimeout(closeBag.t); closeBag.t = setTimeout(() => { bag.hidden = true; }, calm ? 0 : 500); $('#bagBtn').focus(); }
 function summary(name, town) {
-  return `Phoebe Atelier order ${state.ref}\n${name || town ? 'For ' + [name, town].filter(Boolean).join(', ') + '\n' : ''}\n` + state.bag.map(x => `${x.qty} x ${x.name}, ${x.colour}, ${x.size}: ${peso(x.price * x.qty)}`).join('\n') + `\n\nDelivery: ${ship() ? peso(ship()) : 'free'}\nTotal: ${peso(total() + ship())}`;
+  return `Phoebe Atelier order ${state.ref}\n${name || town ? 'For ' + [name, town].filter(Boolean).join(', ') + '\n' : ''}\n` + state.bag.map(x => `${x.qty} x ${[x.name, x.colour, x.size].filter(Boolean).join(', ')}: ${peso(x.price * x.qty)}`).join('\n') + `\n\nDelivery: ${ship() ? peso(ship()) : 'free'}\nTotal: ${peso(total() + ship())}`;
 }
 function drawBag() {
   const head = t => `<div class="bag-head"><h2>${t}</h2><button class="x" data-close>Close</button></div>`;
@@ -262,7 +267,7 @@ function drawBag() {
   if (!state.bag.length) { bag.innerHTML = head('Your bag') + '<p class="empty">Nothing here yet. Take something off the line.</p>'; return; }
   const sums = `<div class="sum"><div><span>Subtotal</span><span>${peso(total())}</span></div><div><span>Delivery</span><span>${ship() ? peso(ship()) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${peso(total() + ship())}</span></div></div>`;
   if (state.step === 'details') { bag.innerHTML = head('Your details') + `<div class="items" style="border:0"><label>Your name<input id="oName" autocomplete="name" value="${esc(state.name || '')}"></label><label>Town or city<input id="oTown" autocomplete="address-level2" value="${esc(state.town || '')}"></label><p class="small">No payment is taken. This step only writes up your order.</p></div>${sums}<button class="add" data-place><span>Write up my order</span><span>${peso(total() + ship())}</span></button><button class="linkbtn" data-back>Back to the bag</button>`; return; }
-  bag.innerHTML = head('Your bag') + `<div class="items">${state.bag.map((x, i) => `<div class="item"><img src="${x.thumb}" alt=""><div><b>${x.name}</b><small>${x.colour}, ${x.size}</small><div class="qty"><button data-i="${i}" data-q="-1" aria-label="One fewer ${x.name}">−</button><span>${x.qty}</span><button data-i="${i}" data-q="1" aria-label="One more ${x.name}">+</button></div></div><div><span>${peso(x.price * x.qty)}</span><button class="rm" data-i="${i}" data-rm>Remove</button></div></div>`).join('')}</div>${sums}<p class="small">${ship() ? `Add ${peso(5000 - total())} more for free delivery.` : 'Delivery is free on this order.'}</p><button class="add" data-next><span>Check out</span><span>${peso(total() + ship())}</span></button>`;
+  bag.innerHTML = head('Your bag') + `<div class="items">${state.bag.map((x, i) => `<div class="item"><img src="${x.thumb}" alt=""><div><b>${x.name}</b><small>${[x.colour, x.size].filter(Boolean).join(', ')}</small><div class="qty"><button data-i="${i}" data-q="-1" aria-label="One fewer ${x.name}">−</button><span>${x.qty}</span><button data-i="${i}" data-q="1" aria-label="One more ${x.name}">+</button></div></div><div><span>${peso(x.price * x.qty)}</span><button class="rm" data-i="${i}" data-rm>Remove</button></div></div>`).join('')}</div>${sums}<p class="small">${ship() ? `Add ${peso(5000 - total())} more for free delivery.` : 'Delivery is free on this order.'}</p><button class="add" data-next><span>Check out</span><span>${peso(total() + ship())}</span></button>`;
 }
 bag.addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset, was = state.step, n = state.bag.length;
@@ -292,7 +297,10 @@ const LOOKBOOK = [
 ];
 const byId = id => PRODUCTS.find(p => p.id === id);
 function lookbook() {
-  $('#lookRow').innerHTML = LOOKBOOK.map((l, i) => `<article class="look rv" style="--bg:${l.bg};--fg:${l.fg}"><canvas width="720" height="760" role="img" aria-label="${l.title}: ${l.wear.map(([id, li]) => byId(id).name + ', ' + byId(id).looks[li].name).join('; ')}"></canvas><div><h3>${l.title}</h3><p>${l.note}</p><ul>${l.wear.map(([id, li]) => `<li>${byId(id).name}, ${byId(id).looks[li].name.toLowerCase()}</li>`).join('')}</ul><button data-look="${i}">Dress the line like this</button></div></article>`).join('');
+  const can = l => l.wear.every(([id]) => byId(id).base), n = LOOKBOOK.filter(can).length;          // a look is only offered if all of its pieces can be dressed; with none, the section steps aside
+  $('#looks').hidden = !n; $$('.top nav a[href="#looks"]').forEach(a => { a.hidden = !n; });
+  if (n && n < LOOKBOOK.length) $('#looks h2').textContent = `${['One way', 'Two ways'][n - 1]} to wear the line`;          // and the heading counts only the looks on offer
+  $('#lookRow').innerHTML = LOOKBOOK.map((l, i) => `<article class="look rv"${can(l) ? '' : ' hidden'} style="--bg:${l.bg};--fg:${l.fg}"><canvas width="720" height="760" role="img" aria-label="${l.title}: ${l.wear.map(([id, li]) => byId(id).name + ', ' + byId(id).looks[li].name).join('; ')}"></canvas><div><h3>${l.title}</h3><p>${l.note}</p><ul>${l.wear.map(([id, li]) => `<li>${byId(id).name}, ${byId(id).looks[li].name.toLowerCase()}</li>`).join('')}</ul><button data-look="${i}">Dress the line like this</button></div></article>`).join('');
   const cards = $$('#lookRow canvas'), jobs = []; LOOKBOOK.forEach((l, i) => l.wear.forEach((w, k) => jobs.push([i, k])));
   const tmp = document.createElement('canvas'), tx = tmp.getContext('2d');
   cards.forEach((cv, i) => { const x = cv.getContext('2d'); x.strokeStyle = LOOKBOOK[i].fg; x.globalAlpha = .7; x.lineWidth = 3; x.beginPath(); x.moveTo(-10, 40); x.quadraticCurveTo(360, 62, 730, 40); x.stroke(); x.globalAlpha = 1; });
@@ -304,7 +312,7 @@ function lookbook() {
 }
 $('#lookRow').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; const l = LOOKBOOK[+b.dataset.look];
   if (state.open != null) closePiece();
-  l.wear.forEach(([id, li]) => { const p = byId(id); p.ci = li; paint(p); p.omega += (Math.random() - .5) * 2.4; });
+  l.wear.forEach(([id, li]) => { const p = byId(id); if (!p.base) return; p.ci = li; paint(p); p.omega += (Math.random() - .5) * 2.4; });
   scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); const first = byId(l.wear[0][0]); setTimeout(() => glide(first.x - vw * (vw < 760 ? .5 : .3)), calm ? 0 : 500);
   toast(`The line is dressed for ${l.title.toLowerCase()}.`); });
 $('#ticker').innerHTML = Array(6).fill('Prints that talk back<i>✶</i>Woven in Antique<i>✶</i>Hung out to dry<i>✶</i>').join('');

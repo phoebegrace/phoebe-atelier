@@ -98,7 +98,7 @@ def hanger(kind, wd, mt):
 
 def build(which, variant=0):
     s = reset(); s.render.film_transparent = True; s.render.image_settings.color_mode = 'RGBA'
-    white = fabric('#f3f0e9', .93, 800, .2, .22, .97); wd = wood('#c9a474', '#a98152', 1.4, 'x', .5); mt = metal('#b9b4aa', .28); cloth = []
+    white = fabric('#f3f0e9', .93, 800, .2, .22, .97); wd = wood('#c9a474', '#a98152', 1.4, 'x', .5); mt = metal('#b9b4aa', .28); cloth = []; trim = []
     if which == 'tee':
         hanger('top', wd, mt); g = [1, .9, .75, .5, .25, 0, 0, 0, 0, 0, 0]
         R = [(-.086, .086, .012, 0), (-.102, .132, .013, 0), (-.122, .187, .014, 0), (-.147, .237, .016, 0), (-.178, .262, .02, 0), (-.225, .268, .03, .004),
@@ -130,15 +130,16 @@ def build(which, variant=0):
         cloth.append(sheet('leg', over_bar(-.238, .016, .64, .5, .15, .168, .006, 31, 4, wr=.004, crease=.004), 30, 70, linen, .011))
         cloth.append(sheet('leg2', lambda u, t: (lambda q: ((q[0][0] + .012, q[0][1] + .013 if q[0][1] > 0 else q[0][1] + .012, q[0][2] - .016 * (1 if t < .5 else 0)), q[1]))(over_bar(-.238, .0165, .64, .5, .15, .17, .006, 37, 4, wr=.004)(u, t)), 30, 70, linen, .011))
     if which == 'scarf':
-        hanger('bar', wd, mt); cols = [('#a3272f', '#22305c', '#e0a52c'), ('#1f5d49', '#1c2b52', '#d9a441'), ('#27386b', '#8f2a35', '#e7dcc0')][variant]
-        pl = plaid(*cols); fr = fabric(cols[0], .95, 400)
+        hanger('bar', wd, mt); cols = [('#a3272f', '#22305c', '#e0a52c'), ('#1f5d49', '#1c2b52', '#d9a441'), ('#27386b', '#8f2a35', '#e7dcc0'), None][variant]
+        pl = plaid(*cols) if cols else fabric('#f3f0e9', .93, 700, .25, .3, .97); fr = fabric(cols[0], .95, 400) if cols else pl
         fnA = over_bar(-.238, .011, .55, .82, .15, .22, .03, 41 , 5, shift=-.02); fnB = None
         cloth_o = sheet('scarf', fnA, 60, 150, pl, .0025); strands = []
         r = random.Random(5)
         for t_end in (0, 1):
             for i in range(120):
                 u = i / 119 * 2 - 1; (x, y, z), _ = fnA(u, t_end); L = r.uniform(.04, .058); strands.append((x + r.uniform(-.001, .001), y, z - L, .0022, .0022, L + .004, r.uniform(0, 3)))
-        boxes(strands, fr)
+        fringe = boxes(strands, fr)
+        if not cols: cloth.append(cloth_o); trim.append(fringe)
     if which == 'tote':
         hanger('s', wd, mt); canvas = fabric('#f3f0e9', .96, 760, .12, .3, .96)
         R = [(-.375, .186, .03, 0, .014), (-.41, .189, .04, 0, 0), (-.47, .19, .046, 0, 0), (-.6, .19, .05, 0, 0), (-.7, .189, .046, 0, 0), (-.745, .187, .024, 0, 0), (-.76, .185, .004, 0, 0)]
@@ -153,9 +154,28 @@ def build(which, variant=0):
                 a = path[max(0, k - 1)]; b = path[min(len(path) - 1, k + 1)]; tx, tz = b[0] - a[0], b[1] - a[1]; L = math.hypot(tx, tz); nx, nz = -tz / L, tx / L; yy = sy * abs(x) / .088
                 V += [(x - nx * .014, yy, z - nz * .014), (x + nx * .014, yy, z + nz * .014)]; UV += [(0, k), (1, k)]
             cloth.append(cloth_mesh('strap', V, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(path) - 1)], UV, canvas, .003, 2, 0))
-    for o in s.objects: o.color = (1, 1, 1, 1) if o in cloth else (0, 0, 0, 1)
+    # mask colours: red is dyeable cloth, red plus green is trim (collars, straps, fringe) that takes the look's main colour
+    for o in s.objects: o.color = (1, 1, 0, 1) if (o in trim or (o in cloth and (o.type == 'CURVE' or o.name.startswith('strap')))) else (1, 0, 0, 1) if o in cloth else (0, 0, 0, 1)
     sky(s, 40, SUN, .3, 1.5, 4); ortho(); return s
 
+def uvmat(axis):
+    """Writes where each point of cloth sits on the flat fabric, as a 16-bit number split over the red and green channels."""
+    m = Mat('uv'); e = m.node('Emission'); e.inputs[1].default_value = 1
+    c = m.node('TexCoord'); sp = m.node('SeparateXYZ'); m.link(c.outputs['UV'], sp.inputs[0])
+    n = m.node('Math', operation='MULTIPLY_ADD'); m.link(sp.outputs[axis], n.inputs[0]); n.inputs[1].default_value = 1 / 1.4 if axis == 0 else 1 / 3; n.inputs[2].default_value = .5 if axis == 0 else 1.4 / 3
+    k = m.node('Math', operation='MULTIPLY'); m.link(n.outputs[0], k.inputs[0]); k.inputs[1].default_value = 255
+    fl = m.node('Math', operation='FLOOR'); m.link(k.outputs[0], fl.inputs[0]); hi = m.node('Math', operation='DIVIDE'); m.link(fl.outputs[0], hi.inputs[0]); hi.inputs[1].default_value = 255
+    fr = m.node('Math', operation='FRACT'); m.link(k.outputs[0], fr.inputs[0])
+    cb = m.node('CombineXYZ'); m.link(hi.outputs[0], cb.inputs[0]); m.link(fr.outputs[0], cb.inputs[1]); m.link(cb.outputs[0], e.inputs[0]); m.link(e.outputs[0], m.out.inputs[0]); return m.m
+
+if __name__ == '__main__' and sys.argv[1] == 'passes':        # python garments.py passes OUT W H name...: mask and cloth-coordinate passes only
+    out, w, h = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+    for name in sys.argv[5:]:
+        s = build(name, 3 if name == 'scarf' else 0); s.render.resolution_x = w; s.render.resolution_y = h; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.render.image_settings.file_format = 'PNG'
+        if name == 'scarf': render(f'{out}/scarf.png', w, h, 30, -2.3, 6000)
+        flat(f'{out}/{name}_k.png', override('mask'), 100); flat(f'{out}/{name}_u.png', uvmat(0), 100, True); flat(f'{out}/{name}_v.png', uvmat(1), 100, True)
+        print('PASSES', name, flush=True)
+    sys.exit()
 if __name__ == '__main__':
     out, w, h, sa, ex = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), float(sys.argv[5])
     for name in sys.argv[6:]:

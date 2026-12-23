@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Phoebe Atelier</title>
-<meta name="claude:search" content="Concept online shop for Phoebe Atelier, a clothing label of linen, cotton and handwoven patadyong from Antique. Clothes hang on a clothesline you drag to browse; they swing as it moves. Choose a piece to see it up close, dye it another colour, pick a size and add it to the bag. Interactive fashion store with a rope of garments on hangers.">
+<meta name="claude:search" content="Concept online shop for Phoebe Atelier, a clothing label of linen, cotton and handwoven patadyong from Antique. Clothes in bold prints hang on a clothesline you drag to browse; they swing as it moves. Choose a piece to see it up close, switch its print or colourway, pick a size and add it to the bag. Interactive fashion store with a rope of garments on hangers.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@
 <body>
 <header class="top ui">
   <a class="word logo" href="#line" aria-label="Phoebe Atelier, back to the line"><svg class="mark" viewBox="0 0 48 40" aria-hidden="true"><path d="M24 15v-3.2a4.6 4.6 0 1 0-4.6-4.6" /><path d="M24 15 43 29.2c1.7 1.3.8 3.8-1.3 3.8H6.3c-2.1 0-3-2.5-1.3-3.8Z" /><path d="M19.5 33v4M24 33v5M28.5 33v4" /></svg><span>Phoebe Atelier</span></a>
-  <nav aria-label="Sections"><a href="#line">The line</a><a href="#cloth">The cloth</a><a href="#sizing">Sizing</a><a href="#help">Help</a></nav>
+  <nav aria-label="Sections"><a href="#line">The line</a><a href="#looks">Looks</a><a href="#cloth">The cloth</a><a href="#sizing">Sizing</a><a href="#help">Help</a></nav>
   <button id="bagBtn" aria-haspopup="dialog">Bag <b id="bagN">0</b></button>
 </header>
 
@@ -26,13 +26,22 @@
   <div id="track"></div>
   <div id="slot" aria-hidden="true"></div>
   <div class="hint ui">
-    <p>Linen, cotton and handwoven patadyong, hung out in the Antique sun. <b>Drag the line and choose a piece.</b></p>
+    <p>Stripes, checks, palms and handwoven patadyong, hung out in the Antique sun. <b>Drag the line and choose a piece.</b></p>
     <div><button id="prev" aria-label="Slide the line back">←</button><button id="next" aria-label="Slide the line along">→</button></div>
   </div>
   <aside id="sheet" class="ui" hidden aria-label="About this piece"></aside>
 </section>
 
 <main>
+  <div class="ticker" aria-hidden="true"><div class="ticker-row" id="ticker"></div></div>
+
+  <section id="looks" class="looks">
+    <div class="wrap">
+      <div class="looks-head"><h2 class="rv">Three ways to wear the line</h2><p class="rv">Every piece comes in several prints. Pick a look and we will dress the whole line to match.</p></div>
+      <div class="look-row" id="lookRow"></div>
+    </div>
+  </section>
+
   <section id="cloth" class="cloth">
     <div class="cloth-pic"><img src="img/macro.jpg" alt="Patadyong cloth up close: red, blue and gold threads crossing into checks" loading="lazy"></div>
     <div>
@@ -48,7 +57,7 @@
     </div>
   </section>
 
-  <section id="sizing" class="sizing wrap">
+  <div class="sizing-wrap"><section id="sizing" class="sizing wrap">
     <div>
       <h2 class="rv">Find your size</h2>
       <p class="rv">Our pieces are cut generously. If you are between sizes, take the smaller one. Tell us your height and how you like things to fit, and we will suggest a size.</p>
@@ -63,7 +72,7 @@
       <thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Tee length</th><th>Trouser inseam</th></tr></thead>
       <tbody id="sizeRows"></tbody>
     </table><p class="small">Measurements in centimetres, taken flat and doubled.</p></div>
-  </section>
+  </section></div>
 
   <section class="care">
     <div class="wrap">

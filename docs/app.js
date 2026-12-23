@@ -10,66 +10,95 @@ if (G && ST) G.registerPlugin(ST);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const CARE = 'Wash cool, inside out, with like colours. Dry on a line in the shade and iron while a little damp.';
 const SHIP = 'Sample terms: delivery in 3 to 5 working days, free over ₱5,000. Returns within 14 days if unworn.';
-// colours are [name, dye]. A piece with "pictures" has its own picture for each colour instead of a dye.
+const C = { ink: '#16161a', chalk: '#f4f1e8', cobalt: '#1f3fd1', tang: '#ff6a1f', pink: '#ff4f9a', blush: '#ffc4dc', lime: '#cdee4a', emerald: '#0e7a54', lilac: '#b7a4f5', butter: '#ffdf70', tomato: '#e23d28', plum: '#5b2a5e' };
+const RED = ['#a3272f', '#22305c', '#e0a52c', '#f2ecdd'], FOREST = ['#1f5d49', '#1c2b52', '#d9a441', '#f2ecdd'], INDIGO = ['#27386b', '#8f2a35', '#e7dcc0', '#f2ecdd'];
+// every piece comes in several looks: [name, print, colours, settings for the print, which colour the trim takes]
 const PRODUCTS = [
   { id: 'tee', img: 'tee', name: 'The Boxy Tee', price: 1850, kind: 'Heavy cotton jersey', len: .72,
-    blurb: 'Cut wide and a little short, in a jersey heavy enough to keep its shape on a hot day.',
-    fabric: '260 gsm combed cotton jersey, garment washed so it will not shrink again.', fit: 'Boxy, with a dropped shoulder. Take your usual size.',
-    sizes: SIZES, colours: [['Bone', '#efe9dc'], ['Sand', '#d8c4a0'], ['Clay', '#b9603f'], ['Sea', '#3d6f7c'], ['Ink', '#26282f']] },
+    blurb: 'Cut wide and a little short, in a jersey heavy enough to carry a loud print.',
+    fabric: '260 gsm combed cotton jersey, printed then garment washed so it will not shrink again.', fit: 'Boxy, with a dropped shoulder. Take your usual size.', sizes: SIZES,
+    looks: [['Colour block, tangerine and pink', 'block', [C.tang, C.pink, C.cobalt], { k: .55, at: -.36, at2: -.56 }, 2], ['Breton stripe, ink on chalk', 'stripe', [C.chalk, C.ink], { p: .034, w: .013 }, 1],
+      ['Polka dot, ink on lime', 'dots', [C.lime, C.ink], { p: .062, r: .014 }, 1], ['Patadyong check, red', 'weave', RED, { rep: .115 }], ['Cobalt', 'solid', [C.cobalt]]] },
   { id: 'longsleeve', img: 'longsleeve', name: 'The Long Sleeve', price: 2250, kind: 'Fine cotton knit', len: .78,
-    blurb: 'A close knit with a neat round neck, light enough to wear alone and to layer.',
-    fabric: 'Fine gauge cotton knit with ribbed cuffs.', fit: 'Easy through the body, long in the sleeve. Take your usual size.',
-    sizes: SIZES, colours: [['Bone', '#efe9dc'], ['Oat', '#cdbb9c'], ['Moss', '#5f6a45'], ['Wine', '#6e2634'], ['Ink', '#26282f']] },
+    blurb: 'A close knit with a neat round neck, striped the whole way down the sleeve.',
+    fabric: 'Fine gauge cotton knit with ribbed cuffs. Stripes are knitted in, not printed.', fit: 'Easy through the body, long in the sleeve. Take your usual size.', sizes: SIZES,
+    looks: [['Breton stripe, tomato on blush', 'stripe', [C.blush, C.tomato], { p: .036, w: .014 }, 1], ['Awning stripe, cobalt and chalk', 'awning', [C.chalk, C.cobalt], { p: .07, w: .035 }, 1],
+      ['Gingham, emerald', 'gingham', [C.chalk, C.emerald], { p: .036 }, 1], ['Hot pink', 'solid', [C.pink]], ['Ink', 'solid', [C.ink]]] },
   { id: 'dress', img: 'dress', name: 'The Slip Dress', price: 4200, kind: 'Washed cupro', len: 1.22,
-    blurb: 'Cut on the bias, so it falls in one long line and moves when you do.',
-    fabric: 'Washed cupro with a soft sheen, fine straps and a clean V neck.', fit: 'Skims the body and widens to the hem. Between sizes, take the smaller.',
-    sizes: SIZES.slice(0, 4), colours: [['Shell', '#ecdfd0'], ['Champagne', '#d9c08f'], ['Rose', '#c58c8c'], ['Olive', '#6b6a43'], ['Midnight', '#20253a']] },
+    blurb: 'Cut on the bias, so the print falls in one long line and moves when you do.',
+    fabric: 'Washed cupro with a soft sheen, fine straps and a clean V neck.', fit: 'Skims the body and widens to the hem. Between sizes, take the smaller.', sizes: SIZES.slice(0, 4),
+    looks: [['Palm print, emerald on lilac', 'palms', [C.lilac, C.emerald, '#0a4a36'], { s: .17 }, 1], ['Polka dot, chalk on tomato', 'dots', [C.tomato, C.chalk], { p: .07, r: .017 }],
+      ['Sunset block', 'block', [C.tang, C.pink, C.plum], { k: -.7, at: -.62, at2: -.92 }], ['Palm print, ink on butter', 'palms', [C.butter, C.ink, '#44444c'], { s: .17 }, 1], ['Cobalt', 'solid', [C.cobalt]]] },
   { id: 'trousers', img: 'trousers', name: 'The Wide Trouser', price: 3400, kind: 'Linen', len: .86,
     blurb: 'High on the waist and wide through the leg, pressed with a crease down the front.',
-    fabric: 'Midweight linen that softens with every wash.', fit: 'Sits at the natural waist. Take your usual size.',
-    sizes: SIZES, colours: [['Bone', '#efe9dc'], ['Flax', '#c9b48a'], ['Rust', '#a5522f'], ['Navy', '#27324a'], ['Ink', '#26282f']] },
-  { id: 'scarf', img: 'scarf_red', name: 'The Patadyong Scarf', price: 2400, kind: 'Handwoven cotton', len: 1.12,
+    fabric: 'Midweight linen, yarn dyed, that softens with every wash.', fit: 'Sits at the natural waist. Take your usual size.', sizes: SIZES,
+    looks: [['Awning stripe, emerald and butter', 'awning', [C.butter, C.emerald], { p: .06, w: .03 }], ['Gingham, cobalt', 'gingham', [C.chalk, C.cobalt], { p: .04 }],
+      ['Tomato', 'solid', [C.tomato]], ['Pinstripe, chalk on ink', 'awning', [C.ink, C.chalk], { p: .03, w: .004 }]] },
+  { id: 'scarf', img: 'scarf', name: 'The Patadyong Scarf', price: 2400, kind: 'Handwoven cotton', len: 1.12,
     blurb: 'Checked cloth woven by hand on a wooden loom in Bugasong, Antique, finished with a fringe.',
-    fabric: 'Handwoven cotton patadyong, about 50 by 150 centimetres. Checks vary a little from loom to loom.', fit: 'One size. Wear it at the neck, over the shoulders or tied at the waist.',
-    sizes: ['One size'], colours: [['Madja-as red', '#a3272f', 'scarf_red'], ['Forest', '#1f5d49', 'scarf_green'], ['Indigo', '#27386b', 'scarf_indigo']] },
+    fabric: 'Handwoven cotton patadyong, about 50 by 150 centimetres. Checks vary a little from loom to loom.', fit: 'One size. Wear it at the neck, over the shoulders or tied at the waist.', sizes: ['One size'],
+    looks: [['Patadyong, Madja-as red', 'weave', RED, { rep: .115 }], ['Patadyong, forest', 'weave', FOREST, { rep: .115 }], ['Patadyong, indigo', 'weave', INDIGO, { rep: .115 }], ['Patadyong, tangerine and pink', 'weave', [C.tang, C.pink, C.cobalt, C.chalk], { rep: .115 }]] },
   { id: 'tote', img: 'tote', name: 'The Market Tote', price: 1650, kind: 'Canvas and patadyong', len: .78,
     blurb: 'Heavy canvas, long handles and one band of handwoven check across the front.',
-    fabric: 'Cotton canvas with a band of handwoven patadyong. Holds a laptop and a day of market shopping.', fit: 'One size, 38 by 40 centimetres.',
-    sizes: ['One size'], colours: [['Natural', '#ebe3d2'], ['Sand', '#d8c4a0'], ['Olive', '#6b6a43'], ['Ink', '#26282f']] },
+    fabric: 'Dyed cotton canvas with a band of handwoven patadyong. Holds a laptop and a day of market shopping.', fit: 'One size, 38 by 40 centimetres.', sizes: ['One size'],
+    looks: [['Lime', 'solid', [C.lime]], ['Tangerine', 'solid', [C.tang]], ['Awning stripe, ink and chalk', 'awning', [C.chalk, C.ink], { p: .07, w: .035 }, 1], ['Ink', 'solid', [C.ink]]] },
 ];
 
 const state = { open: null, bag: [], step: 'bag', qty: 1 };
 const hero = $('#line'), track = $('#track'), sheet = $('#sheet'), rope = $('#rope'), rx = rope.getContext('2d');
 
-/* ---------- pictures and dye ---------- */
+/* ---------- pictures and prints ---------- */
 const picture = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
 const pixels = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x.getImageData(0, 0, c.width, c.height); };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const fr = x => x - Math.floor(x), E = .0013;          // E is about one pixel of cloth, used to soften a print's edges
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const band = (x, p, w) => { const f = fr(x / p) * p; return ss(0, 2 * E, f) * (1 - ss(w - E, w + E, f)); };     // 1 inside a stripe of width w every p metres
+const seq = f => f < .30 ? 0 : f < .52 ? 1 : f < .58 ? 0 : f < .61 ? 2 : f < .66 ? 0 : f < .69 ? 3 : f < .74 ? 0 : f < .77 ? 2 : 0;
+// a print is a rule: given a point on the flat cloth (u across, v down, in metres) it returns that point's colour
+const PRINTS = {
+  solid: (u, v, c) => c[0],
+  stripe: (u, v, c, o) => mixc(c[0], c[1], band(v + 5, o.p, o.w)),
+  awning: (u, v, c, o) => mixc(c[0], c[1], band(u + 5 + o.w / 2, o.p, o.w)),
+  gingham: (u, v, c, o) => mixc(c[0], c[1], (band(u + 5, o.p, o.p / 2) + band(v + 5, o.p, o.p / 2)) / 2),
+  dots: (u, v, c, o) => { const row = Math.floor(v / (o.p * .87)), dx = fr((u + (row & 1 ? o.p / 2 : 0)) / o.p) * o.p - o.p / 2, dy = fr(v / (o.p * .87)) * o.p * .87 - o.p * .435; return mixc(c[1], c[0], ss(o.r - E, o.r + E, Math.hypot(dx, dy))); },
+  block: (u, v, c, o) => { const d = v + o.k * u; return c[2] ? mixc(mixc(c[2], c[1], ss(o.at2 - E, o.at2 + E, d)), c[0], ss(o.at - E, o.at + E, d)) : mixc(c[1], c[0], ss(o.at - E, o.at + E, d)); },
+  weave: (u, v, c, o) => { const a = c[seq(fr(u / o.rep + 9.13))], b = c[seq(fr(v / o.rep + 9.4))]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; },    // warp and weft cross
+  palms: (u, v, c, o) => { const s = o.s, i = Math.floor(u / s), j = Math.floor(v / s), x = u - (i + .5) * s, y = v - (j + .5) * s, a = fr(Math.sin(i * 127.1 + j * 311.7) * 43758.5453) * 6.283;
+    for (const [off, L, W, k] of [[0, .46, .16, 1], [2.3, .36, .12, 2]]) { const cb = Math.cos(a + off), sb = Math.sin(a + off), lx = x * cb + y * sb - s * .06, ly = -x * sb + y * cb;
+      if ((lx / (L * s)) ** 2 + (ly / (W * s)) ** 2 < 1) { if (Math.abs(ly) < s * .007) return c[0]; if (!(fr(lx / (s * .055)) < .24 && Math.abs(ly) > W * s * .22)) return c[k]; } }
+    return c[0]; },
+};
 async function prepare(p) {
-  p.meta = GARMENTS[p.img]; p.ci = 0; p.si = p.sizes.length > 1 ? 2 : 0; p.theta = 0; p.omega = 0; p.pics = {};
-  const im = await picture(`img/${p.img}.webp`);
-  p.canvas.width = im.width; p.canvas.height = im.height; p.pics[p.img] = im;
-  if (p.meta.mask) { p.base = pixels(im); p.mask = pixels(await picture(`img/${p.img}_m.png`)).data; }
-  paint(p);
+  p.meta = GARMENTS[p.img]; p.ci = 0; p.si = p.sizes.length > 1 ? 2 : 0; p.theta = 0; p.omega = 0;
+  p.looks = p.looks.map(([name, print, cols, o, trim]) => ({ name, print, c: cols.map(rgb), o: o || {}, trim: trim || 0 }));
+  const [im, k, uv] = await Promise.all([picture(`img/${p.img}.webp`), picture(`img/${p.img}_k.png`), picture(`img/${p.img}_uv.png`)]);
+  p.canvas.width = im.width; p.canvas.height = im.height; p.base = pixels(im); p.mask = pixels(k).data; p.uv = pixels(uv).data; paint(p);
 }
-async function paint(p) {
-  const x = p.canvas.getContext('2d'), col = p.colours[p.ci];
-  if (col[2]) { const im = p.pics[col[2]] ||= await picture(`img/${col[2]}.webp`); if (p.colours[p.ci] !== col) return; x.clearRect(0, 0, p.canvas.width, p.canvas.height); x.drawImage(im, 0, 0, p.canvas.width, p.canvas.height); return; }
-  if (!p.base) return;
-  const out = new ImageData(new Uint8ClampedArray(p.base.data), p.base.width, p.base.height), d = out.data, m = p.mask, [r, g, b] = rgb(col[1]), dark = 1 - (r * .3 + g * .59 + b * .11) / 255;
-  for (let i = 0; i < d.length; i += 4) {           // multiply the pale cloth by the dye, and keep a little shine on dark colours
-    const k = m[i] / 255; if (!k) continue;
-    const R = d[i], G = d[i + 1], B = d[i + 2], hi = Math.max(0, (R + G + B) / 765 - .8) * 5, shine = hi * hi * 30 * dark;
-    d[i] = R + (R * r / 236 + shine - R) * k; d[i + 1] = G + (G * g / 236 + shine - G) * k; d[i + 2] = B + (B * b / 236 + shine - B) * k;
+function dress(p, li) {            // lay a look over the pale cloth: the print follows the folds, the render supplies light and shadow
+  const L = p.looks[li], f = PRINTS[L.print], cols = L.c, o = L.o, trim = cols[L.trim], out = new ImageData(new Uint8ClampedArray(p.base.data), p.base.width, p.base.height), d = out.data, m = p.mask, uv = p.uv;
+  for (let i = 0; i < d.length; i += 4) {
+    const k = m[i] / 255; if (k < .02) continue;
+    const u = ((uv[i] << 4) | (uv[i + 1] >> 4)) / 4095 * 1.4 - .7, v = (((uv[i + 1] & 15) << 8) | uv[i + 2]) / 4095 * 3 - 1.4, t = Math.min(1, m[i + 1] / 255 / k);
+    let c = t > .98 ? trim : f(u, v, cols, o); if (t > .02 && t <= .98) c = mixc(c, trim, t);
+    const R = d[i], G = d[i + 1], B = d[i + 2], hi = Math.max(0, (R + G + B) / 765 - .8) * 5, shine = hi * hi * 30 * (1 - (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255);
+    d[i] = R + (R * c[0] / 236 + shine - R) * k; d[i + 1] = G + (G * c[1] / 236 + shine - G) * k; d[i + 2] = B + (B * c[2] / 236 + shine - B) * k;
   }
-  x.putImageData(out, 0, 0);
+  return out;
+}
+function paint(p) { p.canvas.getContext('2d').putImageData(dress(p, p.ci), 0, 0); }
+function swatch(L) {               // a small flat sample of a look, for its button
+  const n = 48, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), f = PRINTS[L.print], mid = L.o.at ?? -.4;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const col = f((i / n - .5) * .2, mid + (.5 - j / n) * .2 * (L.print === 'block' ? 2.2 : 1), L.c, L.o), q = (j * n + i) * 4; im.data[q] = col[0]; im.data[q + 1] = col[1]; im.data[q + 2] = col[2]; im.data[q + 3] = 255; }
+  x.putImageData(im, 0, 0); return c.toDataURL('image/png');
 }
 function thumb(p) { const c = document.createElement('canvas'), k = 160 / p.canvas.height; c.width = Math.round(p.canvas.width * k); c.height = 160; c.getContext('2d').drawImage(p.canvas, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }
 
 /* ---------- the line ---------- */
 let S = 500, ropeY = 150, trackW = 0, maxPan = 0, pan = 0, panV = 0, lastPan = 0, lastV = 0, vw = 0, vh = 0, dirty = true;
 const sagAt = x => ropeY + 30 * 4 * clamp(x / trackW, 0, 1) * (1 - clamp(x / trackW, 0, 1));
-track.innerHTML = PRODUCTS.map((p, i) => `<div class="g" data-i="${i}"><button class="g-hit" data-i="${i}" aria-label="${p.name}, ${peso(p.price)}. Open details."><canvas></canvas></button></div><p class="g-label" data-i="${i}"><b>${p.name}</b>${peso(p.price)}</p>`).join('');
+track.innerHTML = PRODUCTS.map((p, i) => `<div class="g" data-i="${i}"><button class="g-hit" data-i="${i}" aria-label="${p.name}, ${peso(p.price)}. Open details."><canvas></canvas></button></div><p class="g-label" data-i="${i}"><b>${p.name.replace('The ', '')}</b>${peso(p.price)}</p>`).join('');
 PRODUCTS.forEach((p, i) => { p.el = $(`.g[data-i="${i}"]`); p.btn = $('.g-hit', p.el); p.canvas = $('canvas', p.el); p.label = $(`.g-label[data-i="${i}"]`); p.rot = G && G.quickSetter(p.btn, 'rotation', 'deg'); });
 const setTrack = G && G.quickSetter(track, 'x', 'px');
 function layout() {
@@ -83,7 +112,7 @@ function layout() {
     p.x = pad + i * gap; p.y = sagAt(p.x) + 3; p.L = (.3 + .45 * p.len) * S;
     Object.assign(p.el.style, { left: p.x - px + 'px', top: p.y - py + 'px', width: w + 'px', height: h + 'px' });
     if (G) G.set(p.btn, { transformOrigin: `${px}px ${py}px` }); else p.btn.style.transformOrigin = `${px}px ${py}px`;
-    Object.assign(p.label.style, { left: p.x + 'px', top: Math.min(p.y - py + h + 12, vh - 62) + 'px' });
+    Object.assign(p.label.style, { left: p.x + 'px', top: Math.min(p.y - py + h + 10, vh - 150) + 'px' });
   });
   const r = Math.min(devicePixelRatio || 1, 2); rope.width = vw * r; rope.height = vh * r; rx.setTransform(r, 0, 0, r, 0, 0);
   if (state.open != null) place(PRODUCTS[state.open], false);
@@ -180,10 +209,10 @@ function closePiece() {
 }
 const sizeFor = (h, build, loose, n) => clamp((h < 158 ? 0 : h < 166 ? 1 : h < 174 ? 2 : h < 182 ? 3 : 4) + build + loose, 0, n - 1);
 function fill(p) {
-  const one = p.sizes.length === 1, col = p.colours[p.ci];
+  const one = p.sizes.length === 1, look = p.looks[p.ci];
   sheet.innerHTML = `<div class="sheet-nav"><button data-go="-1">Previous piece</button><button data-go="1">Next piece</button><button class="x" data-close>Close</button></div>
     <p class="kind">${p.kind}</p><h2 tabindex="-1">${p.name}</h2><p class="price">${peso(p.price)}</p><p class="blurb">${p.blurb}</p>
-    <fieldset><legend>Colour: <b id="colName">${col[0]}</b></legend><div class="sw">${p.colours.map((c, j) => `<button data-c="${j}" style="--c:${c[1]}" aria-label="${c[0]}" aria-pressed="${j === p.ci}"></button>`).join('')}</div></fieldset>
+    <fieldset><legend>Look: <b id="colName">${look.name}</b></legend><div class="sw">${p.looks.map((c, j) => `<button data-c="${j}" style="background-image:url(${c.sw ||= swatch(c)})" aria-label="${c.name}" aria-pressed="${j === p.ci}"></button>`).join('')}</div></fieldset>
     <fieldset><legend>Size${one ? '' : ': <b id="szName">' + p.sizes[p.si] + '</b>'}</legend><div class="sz">${p.sizes.map((s, j) => `<button data-s="${j}" aria-pressed="${j === p.si}">${s}</button>`).join('')}${one ? '' : '<button class="linkbtn" data-find>Find my size</button>'}</div></fieldset>
     <div class="buy"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qty" aria-live="polite">1</span><button data-q="1" aria-label="One more">+</button></div><button class="add" data-add><span>Add to bag</span><span id="addPrice">${peso(p.price)}</span></button></div>
     <details open><summary>Fabric and fit</summary><p>${p.fabric} ${p.fit}</p></details><details><summary>Care</summary><p>${CARE}</p></details><details><summary>Delivery and returns</summary><p>${SHIP}</p></details>`;
@@ -193,7 +222,7 @@ sheet.addEventListener('click', e => {
   const p = PRODUCTS[state.open], t = e.target.closest('button'); if (!p || !t) return; const d = t.dataset;
   if ('close' in d) return closePiece();
   if (d.go) return openPiece((state.open + +d.go + PRODUCTS.length) % PRODUCTS.length);
-  if (d.c) { p.ci = +d.c; paint(p); $$('[data-c]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); $('#colName').textContent = p.colours[p.ci][0]; }
+  if (d.c) { p.ci = +d.c; paint(p); $$('[data-c]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); $('#colName').textContent = p.looks[p.ci].name; }
   if (d.s) { p.si = +d.s; $$('[data-s]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); const n = $('#szName'); if (n) n.textContent = p.sizes[p.si]; }
   if (d.q) { state.qty = clamp(state.qty + +d.q, 1, 9); $('#qty').textContent = state.qty; $('#addPrice').textContent = peso(p.price * state.qty); }
   if ('find' in d) { const i = sizeFor(+$('#fh').value || 165, +$('#fb').value, +$('#ff').value, p.sizes.length); p.si = i; $$('[data-s]', sheet).forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('#szName').textContent = p.sizes[i]; toast(`From your details below, we suggest ${p.sizes[i]}.`); }
@@ -206,8 +235,8 @@ const bag = $('#bag'), scrim = $('#scrim');
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('in'), 2600); }
 function addToBag(p) {
   const key = `${p.id}|${p.ci}|${p.si}`, it = state.bag.find(x => x.key === key);
-  if (it) it.qty = Math.min(9, it.qty + state.qty); else state.bag.push({ key, id: p.id, name: p.name, colour: p.colours[p.ci][0], size: p.sizes[p.si], price: p.price, qty: state.qty, thumb: thumb(p) });
-  count(); toast(`${p.name} in ${p.colours[p.ci][0]} added to your bag.`);
+  if (it) it.qty = Math.min(9, it.qty + state.qty); else state.bag.push({ key, id: p.id, name: p.name, colour: p.looks[p.ci].name, size: p.sizes[p.si], price: p.price, qty: state.qty, thumb: thumb(p) });
+  count(); toast(`${p.name}, ${p.looks[p.ci].name.toLowerCase()}, added to your bag.`);
 }
 const total = () => state.bag.reduce((s, x) => s + x.price * x.qty, 0), ship = () => total() >= 5000 || !state.bag.length ? 0 : 180;
 function count() { $('#bagN').textContent = state.bag.reduce((s, x) => s + x.qty, 0); }
@@ -240,6 +269,31 @@ $('#bagBtn').onclick = openBag; scrim.onclick = closeBag;
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!bag.hidden) closeBag(); else closePiece(); });
 solid();
 
+/* ---------- the looks: three outfits that re-dress the whole line ---------- */
+const LOOKBOOK = [
+  { title: 'Market morning', note: 'Dots, gingham and a tote that can take a kilo of mangoes.', bg: C.tang, fg: C.ink, wear: [['tee', 2], ['trousers', 1], ['tote', 2]] },
+  { title: 'Long lunch', note: 'Palm print, a scarf in sunset colours and nowhere to be.', bg: C.cobalt, fg: C.chalk, wear: [['dress', 0], ['scarf', 3], ['tote', 0]] },
+  { title: 'After the rain', note: 'Stripes over pinstripes, with indigo at the neck.', bg: C.lime, fg: C.ink, wear: [['longsleeve', 1], ['trousers', 3], ['scarf', 2]] },
+];
+const byId = id => PRODUCTS.find(p => p.id === id);
+function lookbook() {
+  $('#lookRow').innerHTML = LOOKBOOK.map((l, i) => `<article class="look rv" style="--bg:${l.bg};--fg:${l.fg}"><canvas width="720" height="760" role="img" aria-label="${l.title}: ${l.wear.map(([id, li]) => byId(id).name + ', ' + byId(id).looks[li].name).join('; ')}"></canvas><div><h3>${l.title}</h3><p>${l.note}</p><ul>${l.wear.map(([id, li]) => `<li>${byId(id).name}, ${byId(id).looks[li].name.toLowerCase()}</li>`).join('')}</ul><button data-look="${i}">Dress the line like this</button></div></article>`).join('');
+  const cards = $$('#lookRow canvas'), jobs = []; LOOKBOOK.forEach((l, i) => l.wear.forEach((w, k) => jobs.push([i, k])));
+  const tmp = document.createElement('canvas'), tx = tmp.getContext('2d');
+  cards.forEach((cv, i) => { const x = cv.getContext('2d'); x.strokeStyle = LOOKBOOK[i].fg; x.globalAlpha = .7; x.lineWidth = 3; x.beginPath(); x.moveTo(-10, 40); x.quadraticCurveTo(360, 62, 730, 40); x.stroke(); x.globalAlpha = 1; });
+  const next = () => { const job = jobs.shift(); if (!job) return; const [i, k] = job, [id, li] = LOOKBOOK[i].wear[k], p = byId(id); if (!p.base) return next();
+    const im = dress(p, li); tmp.width = im.width; tmp.height = im.height; tx.putImageData(im, 0, 0);            // one piece at a time, so the page never stalls
+    const s = 500 / p.meta.ppm, x = cards[i].getContext('2d'), cx = [150, 370, 585][k], top = 44 + [6, 12, 6][k];
+    x.save(); x.shadowColor = 'rgba(20,12,4,.28)'; x.shadowBlur = 22; x.shadowOffsetX = 12; x.shadowOffsetY = 16; x.drawImage(tmp, cx - p.meta.px * s, top - p.meta.py * s, im.width * s, im.height * s); x.restore(); setTimeout(next, 30); };
+  setTimeout(next, 600);
+}
+$('#lookRow').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; const l = LOOKBOOK[+b.dataset.look];
+  if (state.open != null) closePiece();
+  l.wear.forEach(([id, li]) => { const p = byId(id); p.ci = li; paint(p); p.omega += (Math.random() - .5) * 2.4; });
+  scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); const first = byId(l.wear[0][0]); setTimeout(() => glide(first.x - vw * .3), calm ? 0 : 500);
+  toast(`The line is dressed for ${l.title.toLowerCase()}.`); });
+$('#ticker').innerHTML = Array(6).fill('Prints that talk back<i>✶</i>Woven in Antique<i>✶</i>Hung out to dry<i>✶</i>').join('');
+
 /* ---------- sizing and questions ---------- */
 const T = [['XS', 96, 68, 62, 72], ['S', 102, 74, 64, 74], ['M', 108, 80, 66, 76], ['L', 114, 86, 68, 78], ['XL', 120, 92, 70, 80]];
 function finder() { const i = sizeFor(+$('#fh').value || 165, +$('#fb').value, +$('#ff').value, 5);
@@ -264,6 +318,7 @@ function motion() {
     G.to('.shout', { yPercent: -28, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
     ST.batch('.rv', { start: 'top 90%', once: true, onEnter: els => G.from(els, { y: 38, autoAlpha: 0, duration: .95, stagger: .08, ease: 'power3.out', clearProps: 'transform,opacity,visibility' }) });
     G.from('footer .word', { yPercent: 45, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: 'footer', start: 'top 88%' } });
+    G.to('#ticker', { xPercent: -50, duration: 36, ease: 'none', repeat: -1 });
   });
   mm.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {      // the cloth holds still while its four steps arrive
     const sec = $('.cloth'), fits = sec.offsetHeight <= innerHeight + 2;
@@ -280,7 +335,7 @@ function motion() {
 Promise.all(PRODUCTS.map(p => prepare(p).catch(err => console.warn('Could not load', p.id, err)))).then(() => {
   layout(); if (G) G.ticker.add(() => frame(performance.now())); else (function loop() { frame(performance.now()); requestAnimationFrame(loop); })();
   if (!calm) PRODUCTS.forEach((p, i) => { p.omega = (i % 2 ? 1 : -1) * (.5 + .12 * i); });
-  motion(); if (ST) ST.refresh();
+  lookbook(); motion(); if (ST) ST.refresh();
 });
-window.__atelier = { PRODUCTS, state, openPiece, closePiece, get pan() { return pan; }, get maxPan() { return maxPan; } };
+window.__atelier = { PRODUCTS, LOOKBOOK, state, openPiece, closePiece, get pan() { return pan; }, get maxPan() { return maxPan; } };
 }

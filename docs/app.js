@@ -17,7 +17,7 @@ const RED = ['#a3272f', '#22305c', '#e0a52c', '#f2ecdd'], FOREST = ['#1f5d49', '
 const PRODUCTS = [
   { id: 'tee', img: 'tee', name: 'The Boxy Tee', price: 1850, kind: 'Heavy cotton jersey', len: .72,
     blurb: 'Cut wide and a little short, in a jersey heavy enough to carry a loud print.',
-    fabric: '260 gsm combed cotton jersey, printed then garment washed so it will not shrink again.', fit: 'Boxy, with a dropped shoulder. Take your usual size.', sizes: SIZES,
+    fabric: '260 gsm combed cotton jersey, garment washed so it will not shrink again.', fit: 'Boxy, with a dropped shoulder. Take your usual size.', sizes: SIZES,
     looks: [['Colour block, tangerine and pink', 'block', [C.tang, C.pink, C.cobalt], { k: .55, at: -.36, at2: -.56 }, 2], ['Breton stripe, ink on chalk', 'stripe', [C.chalk, C.ink], { p: .034, w: .013 }, 1],
       ['Polka dot, ink on lime', 'dots', [C.lime, C.ink], { p: .062, r: .014 }, 1], ['Patadyong check, red', 'weave', RED, { rep: .115 }], ['Cobalt', 'solid', [C.cobalt]]] },
   { id: 'longsleeve', img: 'longsleeve', name: 'The Long Sleeve', price: 2250, kind: 'Fine cotton knit', len: .78,

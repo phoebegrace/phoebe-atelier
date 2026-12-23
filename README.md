@@ -9,6 +9,8 @@ prints and colourways, sizes and an add-to-bag button, all on the same page. A l
   Each piece is rendered in pale cloth, with a mask and a map of where every pixel sits on the flat cloth
   (`python render/garments.py passes raw 1000 1250 tee ...`). The page uses those to lay any print over the folds:
   stripes, gingham, polka dots, colour blocks, a palm print and the patadyong weave are all drawn live in `docs/app.js`.
+  Where the page may not read those pictures back (a locked-down frame, or a picture that fails to load), the piece hangs
+  in its pale cloth and offers no looks; everything else keeps working.
 - `render/extras.py` renders the sunlit wall and the close-up of the weave.
 - `python3 render/assets.py raw docs` crops the renders and writes `docs/data.js`.
 - Motion uses GSAP and ScrollTrigger, kept in `docs/vendor/`.

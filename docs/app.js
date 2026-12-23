@@ -21,12 +21,12 @@ const PRODUCTS = [
     looks: [['Colour block, tangerine and pink', 'block', [C.tang, C.pink, C.cobalt], { k: .55, at: -.36, at2: -.56 }, 2], ['Breton stripe, ink on chalk', 'stripe', [C.chalk, C.ink], { p: .034, w: .013 }, 1],
       ['Polka dot, ink on lime', 'dots', [C.lime, C.ink], { p: .062, r: .014 }, 1], ['Patadyong check, red', 'weave', RED, { rep: .115 }], ['Cobalt', 'solid', [C.cobalt]]] },
   { id: 'longsleeve', img: 'longsleeve', name: 'The Long Sleeve', price: 2250, kind: 'Fine cotton knit', len: .78,
-    blurb: 'A close knit with a neat round neck, striped the whole way down the sleeve.',
-    fabric: 'Fine gauge cotton knit with ribbed cuffs. Stripes are knitted in, not printed.', fit: 'Easy through the body, long in the sleeve. Take your usual size.', sizes: SIZES,
+    blurb: 'A close knit with a neat round neck, in stripes, checks or one strong colour.',
+    fabric: 'Fine gauge cotton knit with ribbed cuffs. Stripes and checks are knitted in, not printed.', fit: 'Easy through the body, long in the sleeve. Take your usual size.', sizes: SIZES,
     looks: [['Breton stripe, tomato on blush', 'stripe', [C.blush, C.tomato], { p: .036, w: .014 }, 1], ['Awning stripe, cobalt and chalk', 'awning', [C.chalk, C.cobalt], { p: .07, w: .035 }, 1],
       ['Gingham, emerald', 'gingham', [C.chalk, C.emerald], { p: .036 }, 1], ['Hot pink', 'solid', [C.pink]], ['Ink', 'solid', [C.ink]]] },
   { id: 'dress', img: 'dress', name: 'The Slip Dress', price: 4200, kind: 'Washed cupro', len: 1.22,
-    blurb: 'Cut on the bias, so the print falls in one long line and moves when you do.',
+    blurb: 'Cut on the bias, so the cloth falls in one long line and moves when you do.',
     fabric: 'Washed cupro with a soft sheen, fine straps and a clean V neck.', fit: 'Skims the body and widens to the hem. Between sizes, take the smaller.', sizes: SIZES.slice(0, 4),
     looks: [['Palm print, emerald on lilac', 'palms', [C.lilac, C.emerald, '#0a4a36'], { s: .17 }, 1], ['Polka dot, chalk on tomato', 'dots', [C.tomato, C.chalk], { p: .07, r: .017 }],
       ['Sunset block', 'block', [C.tang, C.pink, C.plum], { k: -.7, at: -.62, at2: -.92 }], ['Palm print, ink on butter', 'palms', [C.butter, C.ink, '#44444c'], { s: .17 }, 1], ['Cobalt', 'solid', [C.cobalt]]] },
@@ -231,7 +231,9 @@ sheet.addEventListener('click', e => {
   if (d.c) { p.ci = +d.c; paint(p); $$('[data-c]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); $('#colName').textContent = p.looks[p.ci].name; }
   if (d.s) { p.si = +d.s; $$('[data-s]', sheet).forEach(b => b.setAttribute('aria-pressed', b === t)); const n = $('#szName'); if (n) n.textContent = p.sizes[p.si]; }
   if (d.q) { state.qty = clamp(state.qty + +d.q, 1, 9); $('#qty').textContent = state.qty; $('#addPrice').textContent = peso(p.price * state.qty); }
-  if ('find' in d) { const i = sizeFor(+$('#fh').value || 165, +$('#fb').value, +$('#ff').value, p.sizes.length); p.si = i; $$('[data-s]', sheet).forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('#szName').textContent = p.sizes[i]; toast(`From your details below, we suggest ${p.sizes[i]}.`); }
+  if ('find' in d) { const h = (told || $('#fh').value !== $('#fh').defaultValue) && height();          // only from details the visitor has given; until then, take them to the finder
+    if (!h) { $('#finder').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); $('#fh').focus({ preventScroll: true }); return toast('Tell us your height here and we will suggest a size.'); }
+    const i = sizeFor(h, +$('#fb').value, +$('#ff').value, p.sizes.length); p.si = i; $$('[data-s]', sheet).forEach((b, j) => b.setAttribute('aria-pressed', j === i)); $('#szName').textContent = p.sizes[i]; toast(`From your details below, we suggest ${p.sizes[i]}.`); }
   if ('add' in d) addToBag(p);
 });
 hero.addEventListener('click', e => { if (state.open != null && !e.target.closest('.ui,.g.on')) closePiece(); });
@@ -241,21 +243,22 @@ const bag = $('#bag'), scrim = $('#scrim');
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('in'), 2600); }
 function addToBag(p) {
   const key = `${p.id}|${p.ci}|${p.si}`, it = state.bag.find(x => x.key === key);
-  if (it) it.qty = Math.min(9, it.qty + state.qty); else state.bag.push({ key, id: p.id, name: p.name, colour: p.looks[p.ci].name, size: p.sizes[p.si], price: p.price, qty: state.qty, thumb: thumb(p) });
-  count(); toast(`${p.name}, ${p.looks[p.ci].name.toLowerCase()}, added to your bag.`);
+  const n = Math.min(state.qty, 9 - (it ? it.qty : 0));          // a bag takes up to nine of one piece, and says so when it cannot take them all
+  if (it) it.qty += n; else state.bag.push({ key, id: p.id, name: p.name, colour: p.looks[p.ci].name, size: p.sizes[p.si], price: p.price, qty: n, thumb: thumb(p) });
+  state.order = null; count(); toast(n < state.qty ? `A bag takes up to 9 of one piece${n ? `, so we added ${n}.` : '. Yours already has 9.'}` : `${p.name}, ${p.looks[p.ci].name}, added to your bag.`);
 }
 const total = () => state.bag.reduce((s, x) => s + x.price * x.qty, 0), ship = () => total() >= 5000 || !state.bag.length ? 0 : 180;
 function count() { $('#bagN').textContent = state.bag.reduce((s, x) => s + x.qty, 0); }
 const behind = on => { $$('.top,#line,main,footer').forEach(el => { el.inert = on; }); };          // while the bag is open the page behind it is out of reach
 for (const el of [bag, scrim]) for (const type of ['wheel', 'touchmove']) el.addEventListener(type, e => { const box = e.target.closest('.items,.order'); if (!box || box.scrollHeight <= box.clientHeight) e.preventDefault(); }, { passive: false });
-function openBag() { clearTimeout(closeBag.t); behind(true); state.step = 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
+function openBag() { clearTimeout(closeBag.t); behind(true); state.step = state.order ? 'done' : 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
 function closeBag() { bag.classList.remove('in'); scrim.hidden = true; behind(false); clearTimeout(closeBag.t); closeBag.t = setTimeout(() => { bag.hidden = true; }, calm ? 0 : 500); $('#bagBtn').focus(); }
 function summary(name, town) {
   return `Phoebe Atelier order ${state.ref}\n${name || town ? 'For ' + [name, town].filter(Boolean).join(', ') + '\n' : ''}\n` + state.bag.map(x => `${x.qty} x ${x.name}, ${x.colour}, ${x.size}: ${peso(x.price * x.qty)}`).join('\n') + `\n\nDelivery: ${ship() ? peso(ship()) : 'free'}\nTotal: ${peso(total() + ship())}`;
 }
 function drawBag() {
   const head = t => `<div class="bag-head"><h2>${t}</h2><button class="x" data-close>Close</button></div>`;
-  if (state.step === 'done') { bag.innerHTML = head('Order ready') + `<p>This is a concept shop, so nothing was charged or sent. Here is the order as it would go to the studio.</p><div class="order" id="order" tabindex="0">${esc(summary(state.name, state.town))}</div><button class="add" data-copy><span>Copy the order</span></button><button class="linkbtn" data-new>Start a new bag</button>`; return; }
+  if (state.step === 'done') { bag.innerHTML = head('Order ready') + `<p>This is a concept shop, so nothing was charged or sent. Here is the order as it would go to the studio.</p><div class="order" id="order" tabindex="0">${esc(state.order)}</div><button class="add" data-copy><span>Copy the order</span></button><button class="linkbtn" data-new>Start a new bag</button>`; return; }
   if (!state.bag.length) { bag.innerHTML = head('Your bag') + '<p class="empty">Nothing here yet. Take something off the line.</p>'; return; }
   const sums = `<div class="sum"><div><span>Subtotal</span><span>${peso(total())}</span></div><div><span>Delivery</span><span>${ship() ? peso(ship()) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${peso(total() + ship())}</span></div></div>`;
   if (state.step === 'details') { bag.innerHTML = head('Your details') + `<div class="items" style="border:0"><label>Your name<input id="oName" autocomplete="name" value="${esc(state.name || '')}"></label><label>Town or city<input id="oTown" autocomplete="address-level2" value="${esc(state.town || '')}"></label><p class="small">No payment is taken. This step only writes up your order.</p></div>${sums}<button class="add" data-place><span>Write up my order</span><span>${peso(total() + ship())}</span></button><button class="linkbtn" data-back>Back to the bag</button>`; return; }
@@ -269,9 +272,9 @@ bag.addEventListener('click', async e => {
   if ('rm' in d) state.bag.splice(+d.i, 1);
   if ('next' in d) state.step = 'details';
   if ('back' in d) { state.name = $('#oName').value.trim(); state.town = $('#oTown').value.trim(); state.step = 'bag'; }
-  if ('place' in d) { state.name = $('#oName').value.trim(); state.town = $('#oTown').value.trim(); state.ref = 'PA-' + String(1000 + (total() * 7 + state.bag.length * 131) % 9000); state.step = 'done'; }
+  if ('place' in d) { state.name = $('#oName').value.trim(); state.town = $('#oTown').value.trim(); state.ref = 'PA-' + String(1000 + (total() * 7 + state.bag.length * 131) % 9000); state.order = summary(state.name, state.town); state.bag = []; state.step = 'done'; }          // once written up, the order leaves the bag
   if ('copy' in d) { try { await navigator.clipboard.writeText($('#order').textContent); toast('Order copied.'); } catch { const r = document.createRange(); r.selectNodeContents($('#order')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Order selected. Copy it from here.'); } return; }
-  if ('new' in d) { state.bag = []; state.step = 'bag'; }
+  if ('new' in d) { state.order = null; state.step = 'bag'; }
   if (state.step !== was || state.bag.length !== n) bag.t = performance.now();
   const y = $('#bag .items')?.scrollTop; count(); drawBag(); if (state.step === was && $('#bag .items')) $('#bag .items').scrollTop = y;
   (d.q && $(`#bag [data-i="${d.i}"][data-q="${d.q}"]`) || $('#oName') || $('#order') || $('#bag [data-next]') || $('#bag .x')).focus();          // the redraw must not drop keyboard focus
@@ -308,15 +311,17 @@ $('#ticker').innerHTML = Array(6).fill('Prints that talk back<i>✶</i>Woven in 
 
 /* ---------- sizing and questions ---------- */
 const T = [['XS', 96, 68, 62, 72], ['S', 102, 74, 64, 74], ['M', 108, 80, 66, 76], ['L', 114, 86, 68, 78], ['XL', 120, 92, 70, 80]];
-function finder() { const i = sizeFor(+$('#fh').value || 165, +$('#fb').value, +$('#ff').value, 5);
-  $('#sizeRows').innerHTML = T.map((r, j) => `<tr class="${j === i ? 'pick' : ''}">${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join(''); $('#fr').textContent = `We suggest size ${T[i][0]}.`; }
-$('#finder').addEventListener('input', finder); $('#finder').addEventListener('submit', e => e.preventDefault()); finder();
+let told = false;                     // has the visitor given the finder their own details yet?
+const height = () => { const h = +$('#fh').value; return h >= 140 && h <= 205 ? h : 0; };          // no height, or one off the chart, gets no guess
+function finder() { const h = height(), i = h ? sizeFor(h, +$('#fb').value, +$('#ff').value, 5) : -1;
+  $('#sizeRows').innerHTML = T.map((r, j) => `<tr class="${j === i ? 'pick' : ''}">${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join(''); $('#fr').textContent = h ? `We suggest size ${T[i][0]}.` : 'Enter a height from 140 to 205 centimetres and we will suggest a size.'; }
+$('#finder').addEventListener('input', () => { told = true; finder(); }); $('#finder').addEventListener('submit', e => e.preventDefault()); finder();
 $('#faq').innerHTML = [
   ['Is the patadyong really woven by hand?', 'Yes. Patadyong is woven on wooden looms in Barangay Bagtason, Bugasong, in the province of Antique. Because it is made by hand, the checks on your scarf or tote will differ a little from the picture.'],
   ['Will the colours run?', 'Wash dark colours on their own the first two times, in cool water. After that they are settled.'],
   ['How long does delivery take?', 'In this sample shop, 3 to 5 working days anywhere in the Philippines, and free on orders over ₱5,000.'],
   ['Can I return something?', 'Sample terms: within 14 days, unworn, with its tag. Scarves and totes included.'],
-  ['Do you make other sizes?', 'The line runs from XS to XL. If you need a length taken up or let down, tell us when you order.'],
+  ['Do you make other sizes?', 'Most of the line runs from XS to XL. The slip dress stops at L, and the scarf and the tote come in one size. If you need a length taken up or let down, tell us when you order.'],
 ].map(q => `<details class="rv"><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('');
 
 /* ---------- motion ---------- */

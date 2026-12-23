@@ -14,3 +14,7 @@ prints and colourways, sizes and an add-to-bag button, all on the same page. A l
 - Motion uses GSAP and ScrollTrigger, kept in `docs/vendor/`.
 
 Phoebe Atelier is a concept. Prices, sizes, delivery and returns are samples and nothing can be bought.
+
+## Live preview
+
+Once GitHub Pages is turned on for this repository (Settings, Pages, deploy from the `main` branch and the `/docs` folder), the site is served at https://phoebegrace.github.io/phoebe-atelier/

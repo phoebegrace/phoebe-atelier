@@ -172,3 +172,6 @@ footer p:last-child{max-width:74ch;font-size:.9rem;color:#f2ede3b8}
 }
 @media(min-width:900px){.cloth{min-height:100vh}.cloth h2{font-size:min(4.2vw,7vh)}.cloth .big{font-size:min(1.9vw,2.8vh);margin:1.3rem 0 .8rem}.steps{margin-top:1.4rem}.steps li{padding:.65rem 0}.cloth-pic,.cloth img{min-height:100vh}.cloth>div:not(.cloth-pic){padding-block:min(4.5rem,5.5vh)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* nothing may push the page sideways on a phone */
+html{overflow-x:clip}

@@ -4,6 +4,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const peso = n => '₱' + n.toLocaleString('en-PH');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');          // typed text goes into the page as text, never as markup
 const G = window.gsap, ST = window.ScrollTrigger;          // GSAP drives the motion; without it the page still works, just plainer
 if (G && ST) G.registerPlugin(ST);
 
@@ -104,8 +105,8 @@ const setTrack = G && G.quickSetter(track, 'x', 'px');
 function layout() {
   vw = hero.clientWidth; vh = hero.clientHeight; const small = vw < 760;
   ropeY = small ? 104 : clamp(vh * .15, 112, 170);
-  S = Math.min((vh - ropeY - (small ? 172 : 152)) / 1.25, small ? vw * 1.0 : 590);
-  const gap = small ? Math.min(vw * .9, S * .92) : S * .9, pad = small ? vw / 2 : Math.max(vw * .2, S * .62);
+  S = Math.min((vh - ropeY - (small ? 240 : 152)) / 1.25, small ? vw * 1.0 : 590);
+  const gap = small ? (vw < S * 1.84 ? vw * .9 : S * .92) : S * .9, pad = small ? vw / 2 : Math.max(vw * .2, S * .62);          // a phone too narrow for two pieces shows one at a time, so no neighbour or its tag is cut by the edge
   trackW = pad * 2 + (PRODUCTS.length - 1) * gap; maxPan = Math.max(0, trackW - vw); pan = clamp(pan, 0, maxPan);
   PRODUCTS.forEach((p, i) => {
     if (!p.meta) return; const k = S / p.meta.ppm, w = p.meta.w * k, h = p.meta.h * k, px = p.meta.px * k, py = p.meta.py * k;
@@ -134,7 +135,7 @@ function drawRope() {
 let last = 0, seen = true, breeze = 0;
 function frame(now) {
   const dt = Math.min(.04, (now - last) / 1000 || .016); last = now; if (!seen) return;
-  if (!drag && Math.abs(panV) > 2) { pan += panV * dt; panV *= Math.exp(-3.2 * dt); if (pan < 0 || pan > maxPan) { pan = clamp(pan, 0, maxPan); panV = 0; } dirty = true; }
+  if (!drag && Math.abs(panV) > 2) { pan += panV * (1 - Math.exp(-3.2 * dt)) / 3.2; panV *= Math.exp(-3.2 * dt); if (pan < 0 || pan > maxPan) { pan = clamp(pan, 0, maxPan); panV = 0; } dirty = true; }
   const v = (pan - lastPan) / dt, acc = clamp((v - lastV) / dt, -9000, 9000); lastPan = pan; lastV = v; breeze += dt;
   if (dirty) { if (G) setTrack(-pan); else track.style.transform = `translate3d(${-pan}px,0,0)`; drawRope(); dirty = false; }
   if (calm) return;
@@ -147,7 +148,7 @@ function frame(now) {
   });
 }
 const setPan = v => { pan = clamp(v, 0, maxPan); dirty = true; };
-const glide = to => { panV = (clamp(to, 0, maxPan) - pan) * 3.2; };          // a push that coasts to about the right place
+const glide = to => { panV = (clamp(to, 0, maxPan) - pan) * 3.2; };          // a push that coasts to rest on the given place
 const bring = i => { const p = PRODUCTS[i]; if (p.x - pan < vw * .18 || p.x - pan > vw * .82) glide(p.x - vw / 2); };
 
 let drag = null;
@@ -168,13 +169,18 @@ track.addEventListener('pointermove', e => { const b = e.target.closest('.g-hit'
 track.addEventListener('click', e => { const b = e.target.closest('.g-hit'); if (b && e.detail === 0) openPiece(+b.dataset.i); });    // keyboard: Enter or Space
 track.addEventListener('focusin', e => { const b = e.target.closest('.g-hit'); if (b && state.open == null) bring(+b.dataset.i); });
 track.addEventListener('keydown', e => { const b = e.target.closest('.g-hit'), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!b || !d || state.open != null) return; e.preventDefault(); PRODUCTS[clamp(+b.dataset.i + d, 0, PRODUCTS.length - 1)].btn.focus({ preventScroll: true }); });
-$('#prev').onclick = () => glide(pan - Math.max(280, vw * .6)); $('#next').onclick = () => glide(pan + Math.max(280, vw * .6));
+const step = d => {                   // wide screens slide most of a screenful; a phone moves one piece, counted from where the line is about to rest
+  if (!maxPan) return; if (vw >= 760) return glide(pan + d * Math.max(280, vw * .6));
+  const at = PRODUCTS.filter(p => p.meta).map(p => p.x - vw / 2), rest = pan + panV / 3.2, i = at.reduce((b, x, j) => Math.abs(x - rest) < Math.abs(at[b] - rest) ? j : b, 0);
+  glide(at[clamp(i + d, 0, at.length - 1)]);
+};
+$('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
 let lastY = scrollY;
 addEventListener('scroll', () => { const dy = clamp(scrollY - lastY, -80, 80); lastY = scrollY; PRODUCTS.forEach((p, i) => { p.omega += dy * .0011 * (i % 2 ? 1 : -1); }); }, { passive: true });
 new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(hero);
 const bar = $('.top'); let barY = scrollY;
 const solid = () => {                 // past the wall the bar gets a ground, steps aside as you read down, and returns when you scroll up
-  const past = scrollY > hero.offsetHeight - 70; bar.classList.toggle('solid', past);
+  const past = scrollY > hero.offsetHeight - $('.hint').offsetHeight - 130; bar.classList.toggle('solid', past);
   bar.classList.toggle('away', past && scrollY > barY + 4 && bag.hidden); if (Math.abs(scrollY - barY) > 4) barY = scrollY;
 };
 addEventListener('scroll', solid, { passive: true });
@@ -199,12 +205,12 @@ function back(p) {
 }
 function openPiece(i) {
   if (state.open === i) return; if (state.open != null) back(PRODUCTS[state.open]);
-  const p = PRODUCTS[i]; state.open = i; state.qty = 1; panV = 0; hero.classList.add('is-open'); p.el.classList.add('on'); place(p, true);
+  const p = PRODUCTS[i]; state.open = i; PRODUCTS.forEach((q, j) => { q.btn.tabIndex = j === i ? 0 : -1; }); state.qty = 1; panV = 0; hero.classList.add('is-open'); p.el.classList.add('on'); place(p, true);
   fill(p); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('in')); $('#sheet h2').focus({ preventScroll: true });
-  if (G && !calm) G.from('#sheet > *:not(.sheet-nav)', { y: 24, autoAlpha: 0, duration: .6, stagger: .05, delay: .28, ease: 'power3.out', clearProps: 'all' });
+  if (G && !calm) G.from('#sheet > *:not(.sheet-nav)', { y: 24, opacity: 0, duration: .6, stagger: .05, delay: .28, ease: 'power3.out', clearProps: 'all' });
 }
 function closePiece() {
-  if (state.open == null) return; const p = PRODUCTS[state.open]; back(p); state.open = null; hero.classList.remove('is-open'); sheet.classList.remove('in');
+  if (state.open == null) return; const p = PRODUCTS[state.open]; back(p); state.open = null; PRODUCTS.forEach(q => { q.btn.tabIndex = 0; }); hero.classList.remove('is-open'); sheet.classList.remove('in');
   setTimeout(() => { if (state.open == null) sheet.hidden = true; }, calm ? 0 : 700); p.btn.focus({ preventScroll: true });
 }
 const sizeFor = (h, build, loose, n) => clamp((h < 158 ? 0 : h < 166 ? 1 : h < 174 ? 2 : h < 182 ? 3 : 4) + build + loose, 0, n - 1);
@@ -240,31 +246,37 @@ function addToBag(p) {
 }
 const total = () => state.bag.reduce((s, x) => s + x.price * x.qty, 0), ship = () => total() >= 5000 || !state.bag.length ? 0 : 180;
 function count() { $('#bagN').textContent = state.bag.reduce((s, x) => s + x.qty, 0); }
-function openBag() { state.step = 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
-function closeBag() { bag.classList.remove('in'); scrim.hidden = true; setTimeout(() => { bag.hidden = true; }, calm ? 0 : 500); $('#bagBtn').focus(); }
+const behind = on => { $$('.top,#line,main,footer').forEach(el => { el.inert = on; }); };          // while the bag is open the page behind it is out of reach
+for (const el of [bag, scrim]) for (const type of ['wheel', 'touchmove']) el.addEventListener(type, e => { const box = e.target.closest('.items,.order'); if (!box || box.scrollHeight <= box.clientHeight) e.preventDefault(); }, { passive: false });
+function openBag() { clearTimeout(closeBag.t); behind(true); state.step = 'bag'; drawBag(); bag.hidden = scrim.hidden = false; requestAnimationFrame(() => bag.classList.add('in')); $('#bag .x').focus(); }
+function closeBag() { bag.classList.remove('in'); scrim.hidden = true; behind(false); clearTimeout(closeBag.t); closeBag.t = setTimeout(() => { bag.hidden = true; }, calm ? 0 : 500); $('#bagBtn').focus(); }
 function summary(name, town) {
-  return `Phoebe Atelier order ${state.ref}\n${name ? 'For ' + name + (town ? ', ' + town : '') + '\n' : ''}\n` + state.bag.map(x => `${x.qty} x ${x.name}, ${x.colour}, ${x.size}: ${peso(x.price * x.qty)}`).join('\n') + `\n\nDelivery: ${ship() ? peso(ship()) : 'free'}\nTotal: ${peso(total() + ship())}`;
+  return `Phoebe Atelier order ${state.ref}\n${name || town ? 'For ' + [name, town].filter(Boolean).join(', ') + '\n' : ''}\n` + state.bag.map(x => `${x.qty} x ${x.name}, ${x.colour}, ${x.size}: ${peso(x.price * x.qty)}`).join('\n') + `\n\nDelivery: ${ship() ? peso(ship()) : 'free'}\nTotal: ${peso(total() + ship())}`;
 }
 function drawBag() {
   const head = t => `<div class="bag-head"><h2>${t}</h2><button class="x" data-close>Close</button></div>`;
-  if (state.step === 'done') { bag.innerHTML = head('Order ready') + `<p>This is a concept shop, so nothing was charged or sent. Here is the order as it would go to the studio.</p><div class="order" id="order" tabindex="0">${summary(state.name, state.town)}</div><button class="add" data-copy><span>Copy the order</span></button><button class="linkbtn" data-new>Start a new bag</button>`; return; }
+  if (state.step === 'done') { bag.innerHTML = head('Order ready') + `<p>This is a concept shop, so nothing was charged or sent. Here is the order as it would go to the studio.</p><div class="order" id="order" tabindex="0">${esc(summary(state.name, state.town))}</div><button class="add" data-copy><span>Copy the order</span></button><button class="linkbtn" data-new>Start a new bag</button>`; return; }
   if (!state.bag.length) { bag.innerHTML = head('Your bag') + '<p class="empty">Nothing here yet. Take something off the line.</p>'; return; }
   const sums = `<div class="sum"><div><span>Subtotal</span><span>${peso(total())}</span></div><div><span>Delivery</span><span>${ship() ? peso(ship()) : 'Free'}</span></div><div class="tot"><span>Total</span><span>${peso(total() + ship())}</span></div></div>`;
-  if (state.step === 'details') { bag.innerHTML = head('Your details') + `<div class="items" style="border:0"><label>Your name<input id="oName" autocomplete="name"></label><label>Town or city<input id="oTown" autocomplete="address-level2"></label><p class="small">No payment is taken. This step only writes up your order.</p></div>${sums}<button class="add" data-place><span>Write up my order</span><span>${peso(total() + ship())}</span></button><button class="linkbtn" data-back>Back to the bag</button>`; return; }
+  if (state.step === 'details') { bag.innerHTML = head('Your details') + `<div class="items" style="border:0"><label>Your name<input id="oName" autocomplete="name" value="${esc(state.name || '')}"></label><label>Town or city<input id="oTown" autocomplete="address-level2" value="${esc(state.town || '')}"></label><p class="small">No payment is taken. This step only writes up your order.</p></div>${sums}<button class="add" data-place><span>Write up my order</span><span>${peso(total() + ship())}</span></button><button class="linkbtn" data-back>Back to the bag</button>`; return; }
   bag.innerHTML = head('Your bag') + `<div class="items">${state.bag.map((x, i) => `<div class="item"><img src="${x.thumb}" alt=""><div><b>${x.name}</b><small>${x.colour}, ${x.size}</small><div class="qty"><button data-i="${i}" data-q="-1" aria-label="One fewer ${x.name}">−</button><span>${x.qty}</span><button data-i="${i}" data-q="1" aria-label="One more ${x.name}">+</button></div></div><div><span>${peso(x.price * x.qty)}</span><button class="rm" data-i="${i}" data-rm>Remove</button></div></div>`).join('')}</div>${sums}<p class="small">${ship() ? `Add ${peso(5000 - total())} more for free delivery.` : 'Delivery is free on this order.'}</p><button class="add" data-next><span>Check out</span><span>${peso(total() + ship())}</span></button>`;
 }
 bag.addEventListener('click', async e => {
-  const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  const t = e.target.closest('button'); if (!t) return; const d = t.dataset, was = state.step, n = state.bag.length;
   if ('close' in d) return closeBag();
+  if (performance.now() - (bag.t || 0) < 350) return;          // the second half of a double click must not land on whatever was just drawn under the pointer
   if (d.q) { const it = state.bag[+d.i]; it.qty += +d.q; if (it.qty < 1) state.bag.splice(+d.i, 1); else it.qty = Math.min(9, it.qty); }
   if ('rm' in d) state.bag.splice(+d.i, 1);
   if ('next' in d) state.step = 'details';
-  if ('back' in d) state.step = 'bag';
+  if ('back' in d) { state.name = $('#oName').value.trim(); state.town = $('#oTown').value.trim(); state.step = 'bag'; }
   if ('place' in d) { state.name = $('#oName').value.trim(); state.town = $('#oTown').value.trim(); state.ref = 'PA-' + String(1000 + (total() * 7 + state.bag.length * 131) % 9000); state.step = 'done'; }
   if ('copy' in d) { try { await navigator.clipboard.writeText($('#order').textContent); toast('Order copied.'); } catch { const r = document.createRange(); r.selectNodeContents($('#order')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Order selected. Copy it from here.'); } return; }
   if ('new' in d) { state.bag = []; state.step = 'bag'; }
-  count(); drawBag();
+  if (state.step !== was || state.bag.length !== n) bag.t = performance.now();
+  const y = $('#bag .items')?.scrollTop; count(); drawBag(); if (state.step === was && $('#bag .items')) $('#bag .items').scrollTop = y;
+  (d.q && $(`#bag [data-i="${d.i}"][data-q="${d.q}"]`) || $('#oName') || $('#order') || $('#bag [data-next]') || $('#bag .x')).focus();          // the redraw must not drop keyboard focus
 });
+bag.addEventListener('mousedown', e => { if (performance.now() - (bag.t || 0) < 350) e.preventDefault(); });          // nor may it pull focus out of the field it was just given
 $('#bagBtn').onclick = openBag; scrim.onclick = closeBag;
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!bag.hidden) closeBag(); else closePiece(); });
 solid();
@@ -290,7 +302,7 @@ function lookbook() {
 $('#lookRow').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; const l = LOOKBOOK[+b.dataset.look];
   if (state.open != null) closePiece();
   l.wear.forEach(([id, li]) => { const p = byId(id); p.ci = li; paint(p); p.omega += (Math.random() - .5) * 2.4; });
-  scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); const first = byId(l.wear[0][0]); setTimeout(() => glide(first.x - vw * .3), calm ? 0 : 500);
+  scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); const first = byId(l.wear[0][0]); setTimeout(() => glide(first.x - vw * (vw < 760 ? .5 : .3)), calm ? 0 : 500);
   toast(`The line is dressed for ${l.title.toLowerCase()}.`); });
 $('#ticker').innerHTML = Array(6).fill('Prints that talk back<i>✶</i>Woven in Antique<i>✶</i>Hung out to dry<i>✶</i>').join('');
 
@@ -311,8 +323,7 @@ $('#faq').innerHTML = [
 function motion() {
   if (!G || !ST) return; const mm = G.matchMedia();
   mm.add('(prefers-reduced-motion: no-preference)', () => {
-    G.timeline({ defaults: { ease: 'expo.out' } })                       // the opening: the words rise, the clothes drop onto the line
-      .from('.shout .ln span', { yPercent: 108, duration: 1.3, stagger: .13 })
+    G.timeline({ defaults: { ease: 'expo.out' } })                       // the opening: the clothes drop onto the line once their pictures are in
       .from(PRODUCTS.map(p => p.el), { y: -110, duration: 1.15, ease: 'back.out(1.5)', stagger: .08 }, .12)
       .from('.hint', { y: 26, duration: .9 }, .7);
     G.to('.shout', { yPercent: -28, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
@@ -332,8 +343,9 @@ function motion() {
 }
 
 /* ---------- start ---------- */
+if (G && !calm) G.from('.shout .ln span', { yPercent: 108, duration: 1.3, stagger: .13, ease: 'expo.out' });          // the words rise straight away, once; they do not wait for the pictures
 Promise.all(PRODUCTS.map(p => prepare(p).catch(err => console.warn('Could not load', p.id, err)))).then(() => {
-  layout(); if (G) G.ticker.add(() => frame(performance.now())); else (function loop() { frame(performance.now()); requestAnimationFrame(loop); })();
+  layout(); track.classList.add('ready'); if (G) G.ticker.add(() => frame(performance.now())); else (function loop() { frame(performance.now()); requestAnimationFrame(loop); })();
   if (!calm) PRODUCTS.forEach((p, i) => { p.omega = (i % 2 ? 1 : -1) * (.5 + .12 * i); });
   lookbook(); motion(); if (ST) ST.refresh();
 });

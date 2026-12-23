@@ -332,7 +332,8 @@ function motion() {
       .from(PRODUCTS.map(p => p.el), { y: -110, duration: 1.15, ease: 'back.out(1.5)', stagger: .08 }, .12)
       .from('.hint', { y: 26, duration: .9 }, .7);
     G.to('.shout', { yPercent: -28, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-    ST.batch('.rv', { start: 'top 90%', once: true, onEnter: els => G.from(els, { y: 38, autoAlpha: 0, duration: .95, stagger: .08, ease: 'power3.out', clearProps: 'transform,opacity,visibility' }) });
+    // each block starts its rise just before it comes into view, so it is never seen, taken away and faded back in; opacity alone, so a field inside keeps its focus
+    ST.batch('.rv', { start: 'top bottom+=20', once: true, onEnter: els => G.from(els, { y: 38, opacity: 0, duration: .95, stagger: .08, ease: 'power3.out', clearProps: 'transform,opacity' }) });
     G.from('footer .word', { yPercent: 45, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: 'footer', start: 'top 88%' } });
     G.to('#ticker', { xPercent: -50, duration: 36, ease: 'none', repeat: -1 });
   });

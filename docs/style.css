@@ -192,3 +192,5 @@ footer p:last-child{max-width:74ch;font-size:.9rem;color:#f2ede3b8}
 
 /* nothing may push the page sideways on a phone */
 html{overflow-x:clip}
+/* with a piece open the bar is one solid strip, so the logo and the menu never sit half on the photo and half on the details */
+@media(min-width:761px){body:has(#line.is-open) .top{background:#f8f5eef7;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1.5px 0 var(--ink);transform:none}}

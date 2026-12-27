@@ -194,3 +194,15 @@ footer p:last-child{max-width:74ch;font-size:.9rem;color:#f2ede3b8}
 html{overflow-x:clip}
 /* with a piece open the bar is one solid strip, so the logo and the menu never sit half on the photo and half on the details */
 @media(min-width:761px){body:has(#line.is-open) .top{background:#f8f5eef7;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1.5px 0 var(--ink);transform:none}}
+
+/* soft corners everywhere: buttons, fields, cards and the piece panel */
+.sz button,.qty,.add,.look button,input,select,.order{border-radius:14px}
+.sz button{border-radius:12px}.add,.look button{border-radius:16px}.qty{overflow:hidden}
+.look{border-radius:24px;overflow:hidden}
+#bag{border-radius:28px 0 0 28px}
+@media(min-width:761px){
+  #sheet{top:5.6rem;right:1rem;bottom:1rem;border:1.5px solid var(--ink);border-radius:28px;padding-top:4.7rem;box-shadow:0 30px 70px -30px #0f0f0f73}
+  #sheet .sheet-nav{top:.9rem}
+  .buy{border-radius:0 0 4px 4px}
+}
+@media(max-width:760px){#sheet{border-radius:26px 26px 0 0}}
